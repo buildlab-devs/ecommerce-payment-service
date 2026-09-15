@@ -6,19 +6,20 @@ class AppError extends Error {
   }
 }
 
-function errorHandler(err, _req, res, _next) {
-  const statusCode = err.statusCode || 500;
-  const code = err.code || 'INTERNAL_ERROR';
-  const message = err.message || 'Internal server error';
-
-  if (process.env.NODE_ENV !== 'production') {
-    console.error(err);
+// Only AppErrors (thrown on purpose, with a client-safe message) are echoed.
+// Anything else — a Prisma or Stripe error, a bug — gets a generic 500 so
+// internals never reach the client; the full error goes to the server log
+// instead, in every environment.
+function errorHandler(err, req, res, _next) {
+  if (err instanceof AppError) {
+    if (err.statusCode >= 500) console.error(`[${req.method} ${req.originalUrl}]`, err);
+    return res.status(err.statusCode).json({ success: false, error: { code: err.code, message: err.message } });
   }
-
-  res.status(statusCode).json({
-    success: false,
-    error: { code, message },
-  });
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ success: false, error: { code: 'INVALID_JSON', message: 'Request body is not valid JSON' } });
+  }
+  console.error(`[${req.method} ${req.originalUrl}]`, err);
+  res.status(500).json({ success: false, error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } });
 }
 
 function notFoundHandler(_req, res) {

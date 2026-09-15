@@ -54,10 +54,6 @@ async function simulateSuccess(req, res, next) {
   }
 }
 
-async function health(_req, res) {
-  res.json({ success: true, service: 'payment-service', status: 'ok' });
-}
-
 module.exports = {
   createSchema,
   paymentIdSchema,
@@ -66,5 +62,4 @@ module.exports = {
   getById,
   stripeWebhook,
   simulateSuccess,
-  health,
 };
